@@ -1,0 +1,141 @@
+plugins {
+    id 'java'
+    id 'maven-publish'
+    id 'signing'
+}
+
+group 'top.zeimao77'
+version '2.2.3'
+description '效率包'
+
+repositories {
+    maven {url "https://maven.aliyun.com/nexus/content/groups/public"}
+    mavenCentral()
+    mavenLocal()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            groupId = 'top.zeimao77'
+            artifactId = 'zeimao77-productivity'
+            from components.java
+            pom {
+                name = "zeimao77-productivity"
+                description = "Simple operation and maintenance (jdk17)"
+                url = "https://github.com/zeimao77/zeimao77-productivity"
+                developers {
+                    developer {
+                        id = "zeimao77"
+                        name = "zeimao77"
+                        email = "zeimao77@foxmail.com"
+                    }
+                }
+               licenses {
+                    license {
+                        name = "The Apache License, Version 2.0"
+                        url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
+                    }
+                }
+                scm {
+                    connection = "scm:git:https://github.com/zeimao77/zeimao77-productivity.git"
+                    developerConnection = "scm:git:https://github.com/zeimao77/zeimao77-productivity.git"
+                    url = "https://github.com/zeimao77/zeimao77-productivity.git"
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name 'sonatype'
+            credentials {
+                username publishing_maven_sonatype_username
+                password publishing_maven_sonatype_password
+            }
+            url publishing_maven_sonatype_url
+        }
+        maven {
+            name 'aliyun'
+            credentials {
+                username publishing_maven_aliyun_username
+                password publishing_maven_aliyun_password
+            }
+            url publishing_maven_aliyun_url
+        }
+    }
+}
+
+signing {
+    sign publishing.publications.mavenJava
+    sign configurations.archives
+}
+
+dependencies {
+    testImplementation(platform('org.junit:junit-bom:5.8.2'))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testImplementation group: 'mysql', name: 'mysql-connector-java', version: '8.0.33'
+    compileOnly group: 'com.zaxxer', name:'HikariCP', version: '5.0.1'
+    testImplementation group: 'com.zaxxer', name:'HikariCP', version: '5.0.1'
+    compileOnly group: 'redis.clients', name:'jedis', version: '4.2.3'
+    testImplementation group: 'redis.clients', name:'jedis', version: '4.2.3'
+    compileOnly group: 'com.sun.mail', name: 'jakarta.mail', version: '2.0.1'
+    testImplementation group: 'com.sun.mail', name: 'jakarta.mail', version: '2.0.1'
+    compileOnly group: 'org.apache.poi',name: 'poi', version: '5.2.2'
+    testImplementation group: 'org.apache.poi',name: 'poi', version: '5.2.2'
+    compileOnly group: 'org.apache.poi',name: 'poi-ooxml', version: '5.2.2'
+    testImplementation group: 'org.apache.poi',name: 'poi-ooxml', version: '5.2.2'
+    testImplementation 'org.postgresql:postgresql:42.4.2'
+    compileOnly 'org.apache.logging.log4j:log4j-core:2.23.1'
+    testImplementation 'org.apache.logging.log4j:log4j-core:2.23.1'
+    testImplementation 'org.apache.logging.log4j:log4j-slf4j2-impl:2.23.1'
+    compileOnly group: 'com.guicedee.services', name: 'commons-beanutils', version: '1.2.2.1'
+    testImplementation group: 'com.guicedee.services', name: 'commons-beanutils', version: '1.2.2.1'
+
+    implementation 'org.slf4j:slf4j-api:2.0.12'
+    implementation 'com.fasterxml.jackson.core:jackson-core:2.17.0'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.0'
+    annotationProcessor 'org.apache.logging.log4j:log4j-core:2.23.1'
+
+}
+
+jar {
+    manifest {
+        attributes("Created-By":"Gradle("+this.gradle.gradleVersion+")")
+        attributes("Build-Jdk-Spec": this.targetCompatibility)
+    }
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = "UTF-8"
+}
+
+tasks.withType(Javadoc) {
+    options.addStringOption("encoding","UTF-8")
+    options.addStringOption("charset","UTF-8")
+}
+
+task sourcesJar(type:Jar){
+    dependsOn classes
+    archiveClassifier.convention('sources')
+    archiveClassifier.set('sources')
+    from sourceSets.main.allSource
+}
+
+task javadocJar(type:Jar) {
+    from javadoc
+    archiveClassifier.convention('javadoc')
+    archiveClassifier.set('javadoc')
+}
+
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
+
+artifacts {
+    archives javadocJar, sourcesJar
+}
+
+test {
+    useJUnitPlatform()
+}

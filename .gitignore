@@ -1,0 +1,13 @@
+.gradle
+.idea
+*.iml
+
+build
+target
+gradle
+gradle.bat
+gradle.properties
+secring.gpg
+app-main.log
+gradlew.bat
+gradlew
