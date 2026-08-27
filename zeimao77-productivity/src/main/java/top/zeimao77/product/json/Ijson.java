@@ -1,10 +1,10 @@
 package top.zeimao77.product.json;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeType;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.JsonNodeType;
+import tools.jackson.databind.node.ObjectNode;
 import top.zeimao77.product.exception.BaseServiceRunException;
 import static top.zeimao77.product.exception.ExceptionCodeDefinition.APPERR;
 
@@ -18,7 +18,6 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -54,7 +53,7 @@ public class Ijson {
         try {
             JsonNode jsonNode = objectMapper.readTree(json);
             instance = new Ijson(jsonNode);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new BaseServiceRunException(APPERR,"JSON解析错误",e);
         }
         return instance;
@@ -111,10 +110,7 @@ public class Ijson {
 
     public void forEach(BiConsumer<String,JsonNode> consumer) {
         if(this.jsonNode.getNodeType()== JsonNodeType.OBJECT && this.jsonNode instanceof ObjectNode j) {
-            for(Iterator<Map.Entry<String, JsonNode>> elements = j.fields(); elements.hasNext();){
-                Map.Entry<String, JsonNode> next = elements.next();
-                consumer.accept(next.getKey(),next.getValue());
-            }
+            j.forEachEntry(consumer);
         }
     }
 

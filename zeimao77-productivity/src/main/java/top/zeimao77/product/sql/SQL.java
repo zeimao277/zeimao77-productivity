@@ -1,11 +1,15 @@
 package top.zeimao77.product.sql;
 
 import top.zeimao77.product.exception.BaseServiceRunException;
+import top.zeimao77.product.json.Ijson;
+import top.zeimao77.product.model.ImmutableRow;
 import top.zeimao77.product.util.AssertUtil;
+import top.zeimao77.product.util.BeanUtil;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.lang.reflect.Field;
+import java.util.*;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -51,7 +55,7 @@ public class SQL implements StatementParamResolver, IWhere {
     }
 
     public SQL select(String labelName) {
-        if((whereOrSetFlag & FLAG_SELECT) == 0) {
+        if ((whereOrSetFlag & FLAG_SELECT) == 0) {
             sqlBuilder.append("SELECT ");
             whereOrSetFlag |= FLAG_SELECT;
         } else {
@@ -63,20 +67,20 @@ public class SQL implements StatementParamResolver, IWhere {
 
     /**
      * @param columnName 列名
-     * @param alias 别名
+     * @param alias      别名
      * @return this
      */
-    public SQL select(String columnName,String alias) {
-        if(alias == null || columnName.equals(alias)) {
+    public SQL select(String columnName, String alias) {
+        if (alias == null || columnName.equals(alias)) {
             return select(columnName);
         } else {
-            String labelName = String.format("%s AS \"%s\"",columnName,alias);
+            String labelName = String.format("%s AS \"%s\"", columnName, alias);
             return select(labelName);
         }
     }
 
-    public SQL selectJsonVal(String columnName,String key,String alias) {
-        String labelName = String.format("JSON_EXTRACT(%s,'%s') AS %s",columnName,key,alias);
+    public SQL selectJsonVal(String columnName, String key, String alias) {
+        String labelName = String.format("JSON_EXTRACT(%s,'%s') AS %s", columnName, key, alias);
         return select(labelName);
     }
 
@@ -85,83 +89,83 @@ public class SQL implements StatementParamResolver, IWhere {
         return this;
     }
 
-    public SQL from(String tableName,String alias) {
+    public SQL from(String tableName, String alias) {
         sqlBuilder.append(" FROM ").append(tableName).append(" AS ").append(alias);
         return this;
     }
 
-    public SQL innerJoin(String tableName,String alias) {
+    public SQL innerJoin(String tableName, String alias) {
         sqlBuilder.append(" INNER JOIN ").append(tableName).append(" AS ").append(alias);
         whereOrSetFlag &= (~FLAG_ON);
         return this;
     }
 
-    public SQL leftJoin(String tableName,String alias) {
+    public SQL leftJoin(String tableName, String alias) {
         sqlBuilder.append(" LEFT JOIN ").append(tableName).append(" AS ").append(alias);
         whereOrSetFlag &= (~FLAG_ON);
         return this;
     }
 
-    public SQL rightJoin(String tableName,String alias) {
+    public SQL rightJoin(String tableName, String alias) {
         sqlBuilder.append(" RIGHT JOIN ").append(tableName).append(" AS ").append(alias);
         whereOrSetFlag &= (~FLAG_ON);
         return this;
     }
 
-    public SQL on(String bind,String columnName,String columnName2) {
-        if((whereOrSetFlag & FLAG_ON) == 0) {
+    public SQL on(String bind, String columnName, String columnName2) {
+        if ((whereOrSetFlag & FLAG_ON) == 0) {
             sqlBuilder.append(" ON ");
             whereOrSetFlag |= FLAG_ON;
-        } else if(BIND_AND.equals(bind)) {
+        } else if (BIND_AND.equals(bind)) {
             sqlBuilder.append(" AND ");
-        } else if(BIND_OR.equals(bind)) {
+        } else if (BIND_OR.equals(bind)) {
             sqlBuilder.append(" OR ");
         }
         sqlBuilder.append(columnName).append(" = ").append(columnName2);
         return this;
     }
 
-    public SQL where(String bind,String columnName,String cond,Object value) {
-        return where(true,bind,columnName,cond,null,null,value);
+    public SQL where(String bind, String columnName, String cond, Object value) {
+        return where(true, bind, columnName, cond, null, null, value);
     }
 
 
-    public SQL where(boolean expression,String bind,String columnName,String cond,Object value) {
-        return where(expression,bind,columnName,cond,null,null,value);
+    public SQL where(boolean expression, String bind, String columnName, String cond, Object value) {
+        return where(expression, bind, columnName, cond, null, null, value);
     }
 
     /**
      * @param expression 如果为 false 将不处理该条件
-     * @param bind 条件关系
+     * @param bind       条件关系
+     * @param columnName 列名
+     * @param cond       运算符
+     * @param valSetPre  值的函数前缀
+     * @param valSetPost 值的函数后缀
+     * @param value      值
+     * @return this
      * @see SQL#BIND_AND
      * @see SQL#BIND_OR
-     * @param columnName 列名
-     * @param cond 运算符
      * @see SQL#COND_QNIN
-     * @param valSetPre 值的函数前缀
-     * @param valSetPost 值的函数后缀
-     * @param value 值
-     * @return this
      */
-    public SQL where(boolean expression,String bind,String columnName,String cond,String valSetPre,String valSetPost,Object value) {
-        if(!expression) {
+    public SQL where(boolean expression, String bind, String columnName, String cond, String valSetPre, String valSetPost, Object value) {
+        if (!expression) {
             return this;
         }
-        if(COND_RBRACKET.equals(cond)) {
+        if (COND_RBRACKET.equals(cond)) {
             sqlBuilder.append(" )");
             return this;
         }
-        if((whereOrSetFlag & FLAG_NNOTBIND) == 0) {
-            if((whereOrSetFlag & FLAG_WHERE) == 0) {
+        if ((whereOrSetFlag & FLAG_NNOTBIND) == 0) {
+            if ((whereOrSetFlag & FLAG_WHERE) == 0) {
                 sqlBuilder.append(" WHERE ");
                 whereOrSetFlag |= FLAG_WHERE;
-            } else if(BIND_AND.equals(bind)) {
+            } else if (BIND_AND.equals(bind)) {
                 sqlBuilder.append(" AND ");
-            } else if(BIND_OR.equals(bind)) {
+            } else if (BIND_OR.equals(bind)) {
                 sqlBuilder.append(" OR ");
             }
         }
-        if(COND_LBRACKET.equals(cond)) {
+        if (COND_LBRACKET.equals(cond)) {
             sqlBuilder.append(" (");
             whereOrSetFlag |= FLAG_NNOTBIND;
             return this;
@@ -176,75 +180,75 @@ public class SQL implements StatementParamResolver, IWhere {
         switch (cond) {
             case COND_QIS -> {
                 sqlBuilder.append(" = ");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 con.accept(value);
             }
             case COND_QGT -> {
                 sqlBuilder.append(" > ");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 con.accept(value);
             }
             case COND_QGTE -> {
                 sqlBuilder.append(" >= ");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 con.accept(value);
             }
             case COND_QLT -> {
                 sqlBuilder.append(" < ");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 con.accept(value);
             }
             case COND_QLTE -> {
                 sqlBuilder.append(" <= ");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 con.accept(value);
             }
             case COND_QLIKE -> {
                 sqlBuilder.append(" LIKE CONCAT('%',");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 sqlBuilder.append(",'%')");
                 con.accept(value);
             }
             case COND_QLLIKE -> {
                 sqlBuilder.append(" LIKE CONCAT('%',");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 sqlBuilder.append(")");
                 con.accept(value);
             }
             case COND_QRLIKE -> {
                 sqlBuilder.append(" LIKE CONCAT(");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 sqlBuilder.append(",'%')");
                 con.accept(value);
@@ -257,38 +261,38 @@ public class SQL implements StatementParamResolver, IWhere {
             }
             case COND_QREGEXP -> {
                 sqlBuilder.append(" REGEXP ");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 con.accept(value);
             }
             case COND_QNE -> {
                 sqlBuilder.append(" <> ");
-                if(!AssertUtil.isEmpty(valSetPre))
+                if (!AssertUtil.isEmpty(valSetPre))
                     sqlBuilder.append(valSetPre);
                 sqlBuilder.append("?");
-                if(!AssertUtil.isEmpty(valSetPost))
+                if (!AssertUtil.isEmpty(valSetPost))
                     sqlBuilder.append(valSetPost);
                 con.accept(value);
             }
             case COND_QIN -> {
                 sqlBuilder.append(" IN (");
-                if(value.getClass().isArray() || value instanceof Collection) {
+                if (value.getClass().isArray() || value instanceof Collection) {
                     Object[] values = null;
-                    if(value instanceof Collection) {
+                    if (value instanceof Collection) {
                         values = ((Collection<?>) value).toArray();
                     } else {
                         values = (Object[]) value;
                     }
                     for (int i = 0; i < values.length; i++) {
-                        if(i > 0)
+                        if (i > 0)
                             sqlBuilder.append(",");
-                        if(!AssertUtil.isEmpty(valSetPre))
+                        if (!AssertUtil.isEmpty(valSetPre))
                             sqlBuilder.append(valSetPre);
                         sqlBuilder.append("?");
-                        if(!AssertUtil.isEmpty(valSetPost))
+                        if (!AssertUtil.isEmpty(valSetPost))
                             sqlBuilder.append(valSetPost);
                         con.accept(values[i]);
                     }
@@ -297,20 +301,20 @@ public class SQL implements StatementParamResolver, IWhere {
             }
             case COND_QNIN -> {
                 sqlBuilder.append(" NOT IN (");
-                if(value.getClass().isArray() || value instanceof Collection) {
+                if (value.getClass().isArray() || value instanceof Collection) {
                     Object[] values = null;
-                    if(value instanceof Collection) {
+                    if (value instanceof Collection) {
                         values = ((Collection<?>) value).toArray();
                     } else {
                         values = (Object[]) value;
                     }
                     for (int i = 0; i < values.length; i++) {
-                        if(i > 0)
+                        if (i > 0)
                             sqlBuilder.append(",");
-                        if(!AssertUtil.isEmpty(valSetPre))
+                        if (!AssertUtil.isEmpty(valSetPre))
                             sqlBuilder.append(valSetPre);
                         sqlBuilder.append("?");
-                        if(!AssertUtil.isEmpty(valSetPost))
+                        if (!AssertUtil.isEmpty(valSetPost))
                             sqlBuilder.append(valSetPost);
                         con.accept(values[i]);
                     }
@@ -341,20 +345,20 @@ public class SQL implements StatementParamResolver, IWhere {
         return this;
     }
 
-    public SQL limit(int limit,int offset) {
-        sqlBuilder.append(String.format(" LIMIT %d OFFSET %d",offset,limit));
+    public SQL limit(int limit, int offset) {
+        sqlBuilder.append(String.format(" LIMIT %d OFFSET %d", limit, offset));
         return this;
     }
 
     public SQL orderBy(String... orderBy) {
-        if(orderBy == null || orderBy.length == 0) {
+        if (orderBy == null || orderBy.length == 0) {
             return this;
         }
         sqlBuilder.append(" ORDER BY ");
         for (int i = 0; i < orderBy.length; i++) {
-            if(i == 0) {
+            if (i == 0) {
                 sqlBuilder.append(orderBy[i]);
-            } else if("DESC".equalsIgnoreCase(orderBy[i]) || "ASC".equalsIgnoreCase(orderBy[i])) {
+            } else if ("DESC".equalsIgnoreCase(orderBy[i]) || "ASC".equalsIgnoreCase(orderBy[i])) {
                 sqlBuilder.append(" ").append(orderBy[i].toUpperCase());
             } else {
                 sqlBuilder.append(" ,").append(orderBy[i]);
@@ -364,12 +368,12 @@ public class SQL implements StatementParamResolver, IWhere {
     }
 
     public SQL groupby(String... groupBy) {
-        if(groupBy == null || groupBy.length == 0) {
+        if (groupBy == null || groupBy.length == 0) {
             return this;
         }
         sqlBuilder.append(" GROUP BY");
         for (int i = 0; i < groupBy.length; i++) {
-            if(i == 0) {
+            if (i == 0) {
                 sqlBuilder.append(groupBy[i]);
             } else {
                 sqlBuilder.append(" ,").append(groupBy[i]);
@@ -378,40 +382,42 @@ public class SQL implements StatementParamResolver, IWhere {
         return this;
     }
 
-    public SQL addValues(String columnName,Object value) {
-        return addValues(true,columnName,value);
+    public SQL addValues(String columnName, Object value) {
+        return addValues(true, columnName, value);
     }
 
     /**
      * 可以通过一个表达式来设置SQL 动态SQL实现
+     *
      * @param expression 表达式 如果通过将设置值到SQL
      * @param columnName 列名
-     * @param value 值
+     * @param value      值
      * @return this
      */
-    public SQL addValues(boolean expression,String columnName,Object value) {
-        return addValues(expression,columnName,null,null,value);
+    public SQL addValues(boolean expression, String columnName, Object value) {
+        return addValues(expression, columnName, null, null, value);
     }
 
-    public SQL addValues(boolean expression,String columnName,String valSetPre,String valSetPost,Object value) {
-        if(expression) {
-            if((whereOrSetFlag & FLAG_VALUES) == 0) {
+    public SQL addValues(boolean expression, String columnName, String valSetPre, String valSetPost, Object value) {
+        if (expression) {
+            if ((whereOrSetFlag & FLAG_VALUES) == 0) {
                 sqlBuilder.append("(");
                 whereOrSetFlag |= FLAG_VALUES;
             } else {
                 sqlBuilder.append(",");
             }
             sqlBuilder.append(columnName);
-            addJdbcParam(columnName,valSetPre,valSetPost,value);
+            addJdbcParam(columnName, valSetPre, valSetPost, value);
         }
         return this;
     }
 
     /**
      * 配合
+     *
+     * @return this
      * @see SQL#addValues(boolean, String, Object)
      * 将SET参数添加完之后调用以设置VALUES
-     * @return this
      */
     public SQL endValues() {
         return endValue(paramIndex);
@@ -421,12 +427,12 @@ public class SQL implements StatementParamResolver, IWhere {
         sqlBuilder.append(") VALUES (");
         for (int i = 0; i < c; i++) {
             StatementParameter statementParameter = statementParams.get(i);
-            if(i > 0)
+            if (i > 0)
                 sqlBuilder.append(",");
-            if(AssertUtil.isNotEmpty(statementParameter.getValSetPre()))
+            if (AssertUtil.isNotEmpty(statementParameter.getValSetPre()))
                 sqlBuilder.append(statementParameter.getValSetPre());
             sqlBuilder.append("?");
-            if(AssertUtil.isNotEmpty(statementParameter.getValSetPost()))
+            if (AssertUtil.isNotEmpty(statementParameter.getValSetPost()))
                 sqlBuilder.append(statementParameter.getValSetPost());
 
         }
@@ -436,6 +442,7 @@ public class SQL implements StatementParamResolver, IWhere {
 
     /**
      * MYSQL upsert操作
+     *
      * @return
      */
     public SQL onDuplicateKeyUpdate() {
@@ -446,6 +453,7 @@ public class SQL implements StatementParamResolver, IWhere {
 
     /**
      * postgreSQL 啥事也不做
+     *
      * @return
      */
     public SQL onConflictDoNothing(String keyName) {
@@ -458,6 +466,7 @@ public class SQL implements StatementParamResolver, IWhere {
 
     /**
      * postgreSQL upsert
+     *
      * @param columnName
      * @return
      */
@@ -480,10 +489,10 @@ public class SQL implements StatementParamResolver, IWhere {
         sqlBuilder.append(keyName);
         sqlBuilder.append(" DO UPDATE SET ");
         return onDuplicateKeyUpdate(o -> {
-            if(columnNameList == null || columnNameList.size() == 0)
+            if (columnNameList == null || columnNameList.size() == 0)
                 return true;
             for (String column : columnNameList) {
-                if(o.getName().equals(column)){
+                if (o.getName().equals(column)) {
                     return false;
                 }
             }
@@ -491,8 +500,8 @@ public class SQL implements StatementParamResolver, IWhere {
         });
     }
 
-    public SQL onConflict(String keyName,String... columnNames) {
-        return onConflict(keyName,List.of(columnNames));
+    public SQL onConflict(String keyName, String... columnNames) {
+        return onConflict(keyName, List.of(columnNames));
     }
 
 
@@ -504,56 +513,56 @@ public class SQL implements StatementParamResolver, IWhere {
 
         int l = statementParams.size();
         boolean firstUpdate = true;
-        for (int i = 0; i < l; i++){
+        for (int i = 0; i < l; i++) {
             StatementParameter jdbcParameter = statementParams.get(i);
-            if(predicate.test(jdbcParameter)) {
-                if(!firstUpdate)
+            if (predicate.test(jdbcParameter)) {
+                if (!firstUpdate)
                     sqlBuilder.append(",");
                 sqlBuilder.append(jdbcParameter.getName());
                 sqlBuilder.append(" = ");
-                if(AssertUtil.isNotEmpty(jdbcParameter.getValSetPre()))
+                if (AssertUtil.isNotEmpty(jdbcParameter.getValSetPre()))
                     sqlBuilder.append(jdbcParameter.getValSetPre());
                 sqlBuilder.append("?");
-                if(AssertUtil.isNotEmpty(jdbcParameter.getValSetPost()))
+                if (AssertUtil.isNotEmpty(jdbcParameter.getValSetPost()))
                     sqlBuilder.append(jdbcParameter.getValSetPost());
-                addJdbcParam(jdbcParameter.getName(),jdbcParameter.getValSetPre(),jdbcParameter.getValSetPost(), jdbcParameter.getValue());
+                addJdbcParam(jdbcParameter.getName(), jdbcParameter.getValSetPre(), jdbcParameter.getValSetPost(), jdbcParameter.getValue());
                 firstUpdate = false;
             }
         }
         return this;
     }
 
-    public SQL set(boolean expression,String columnName,Object value) {
-        return set(expression,columnName,null,null,value);
+    public SQL set(boolean expression, String columnName, Object value) {
+        return set(expression, columnName, null, null, value);
     }
 
-    public SQL set(String columnName,Object value) {
-        return set(true,columnName,value);
+    public SQL set(String columnName, Object value) {
+        return set(true, columnName, value);
     }
 
-    public SQL set(boolean expression,String columnName,String valSetPre,String valSetPost,Object value) {
-        if(!expression)
+    public SQL set(boolean expression, String columnName, String valSetPre, String valSetPost, Object value) {
+        if (!expression)
             return this;
-        if((whereOrSetFlag & FLAG_SET) == 0) {
+        if ((whereOrSetFlag & FLAG_SET) == 0) {
             sqlBuilder.append(" SET ");
             whereOrSetFlag |= FLAG_SET;
         } else {
             sqlBuilder.append(",");
         }
         sqlBuilder.append(columnName).append(" = ");
-        if(AssertUtil.isNotEmpty(valSetPre))
+        if (AssertUtil.isNotEmpty(valSetPre))
             sqlBuilder.append(valSetPre);
         sqlBuilder.append("?");
-        if(AssertUtil.isNotEmpty(valSetPost))
+        if (AssertUtil.isNotEmpty(valSetPost))
             sqlBuilder.append(valSetPost);
-        addJdbcParam(columnName,valSetPre,valSetPost,value);
+        addJdbcParam(columnName, valSetPre, valSetPost, value);
         return this;
     }
 
-    public SQL jsonSet(boolean expression,String columnName,String key,Object value) {
-        if(!expression)
+    public SQL jsonSet(boolean expression, String columnName, String key, Object value) {
+        if (!expression)
             return this;
-        if((whereOrSetFlag & FLAG_SET) == 0) {
+        if ((whereOrSetFlag & FLAG_SET) == 0) {
             sqlBuilder.append(" SET ");
             whereOrSetFlag |= FLAG_SET;
         } else {
@@ -562,14 +571,14 @@ public class SQL implements StatementParamResolver, IWhere {
         sqlBuilder.append(columnName).append(" = JSON_SET(");
         sqlBuilder.append(columnName).append(",'").append(key);
         sqlBuilder.append("',?").append(")");
-        addJdbcParam(columnName,null,null,value);
+        addJdbcParam(columnName, null, null, value);
         return this;
     }
 
-    public SQL jsonInsert(boolean expression,String columnName,String key,Object value) {
-        if(!expression)
+    public SQL jsonInsert(boolean expression, String columnName, String key, Object value) {
+        if (!expression)
             return this;
-        if((whereOrSetFlag & FLAG_SET) == 0) {
+        if ((whereOrSetFlag & FLAG_SET) == 0) {
             sqlBuilder.append(" SET ");
             whereOrSetFlag |= FLAG_SET;
         } else {
@@ -578,14 +587,14 @@ public class SQL implements StatementParamResolver, IWhere {
         sqlBuilder.append(columnName).append(" = JSON_INSERT(");
         sqlBuilder.append(columnName).append(",'").append(key);
         sqlBuilder.append("',?").append(")");
-        addJdbcParam(columnName,null,null,value);
+        addJdbcParam(columnName, null, null, value);
         return this;
     }
 
-    public SQL jsonRemove(boolean expression,String columnName,String key) {
-        if(!expression)
+    public SQL jsonRemove(boolean expression, String columnName, String key) {
+        if (!expression)
             return this;
-        if((whereOrSetFlag & FLAG_SET) == 0) {
+        if ((whereOrSetFlag & FLAG_SET) == 0) {
             sqlBuilder.append(" SET ");
             whereOrSetFlag |= FLAG_SET;
         } else {
@@ -596,7 +605,7 @@ public class SQL implements StatementParamResolver, IWhere {
         return this;
     }
 
-    protected boolean addJdbcParam(String columnName,String valSetPre,String valSetPost,Object value) {
+    protected boolean addJdbcParam(String columnName, String valSetPre, String valSetPost, Object value) {
         StatementParameter objectJdbcParam = new StatementParameter<>(++paramIndex, columnName);
         objectJdbcParam.setJavaType(value == null ? null : value.getClass());
         objectJdbcParam.setValue(value);
@@ -611,7 +620,8 @@ public class SQL implements StatementParamResolver, IWhere {
     }
 
     @Override
-    public void resolve() {}
+    public void resolve() {
+    }
 
     @Override
     public ArrayList<StatementParameter> getStatementParams() {
@@ -628,5 +638,100 @@ public class SQL implements StatementParamResolver, IWhere {
 
     public void setDbtype(int dbtype) {
         this.dbtype = dbtype;
+    }
+
+
+    public static class SQLBuilder {
+
+        public static SQL buildInsert(String tablename, Object table, BiFunction<String, Object, ImmutableRow<Boolean, String, String>> fun) {
+            SQL sql = new SQL().insert(tablename);
+            BiConsumer<String, Object> con = (name, property) -> {
+                if (fun != null) {
+                    ImmutableRow<Boolean, String, String> apply = fun.apply(name, property);
+                    if (apply != null)
+                        sql.addValues(apply.getLeft(), name, apply.getCenter(), apply.getRight(), property);
+                    else
+                        sql.addValues(name, property);
+                } else {
+                    sql.addValues(name, property);
+                }
+            };
+            if (table instanceof Map) {
+                Map<String, Object> tableMap = (Map<String, Object>) table;
+                for (Iterator<Map.Entry<String, Object>> iterator = tableMap.entrySet().iterator(); iterator.hasNext(); ) {
+                    Map.Entry<String, Object> next = iterator.next();
+                    con.accept(next.getKey(), next.getValue());
+                }
+            } else if (table instanceof Ijson t) {
+                t.forEach((s, jsonNode) -> {
+                    switch (jsonNode.getNodeType()) {
+                        case STRING -> con.accept(s, jsonNode.asText());
+                        case NUMBER -> {
+                            if (jsonNode.asText().indexOf('.') == -1) {
+                                con.accept(s, jsonNode.asLong());
+                            } else {
+                                con.accept(s, jsonNode.asDouble());
+                            }
+                        }
+                        case BOOLEAN -> con.accept(s, jsonNode.asBoolean());
+                        case NULL -> con.accept(s, null);
+                    }
+                });
+            } else {
+                Field[] declaredFields = table.getClass().getDeclaredFields();
+                for (Field declaredField : declaredFields) {
+                    String name = declaredField.getName();
+                    Object property = BeanUtil.getProperty(table, name);
+                    con.accept(name, property);
+                }
+            }
+            sql.endValues();
+            return sql;
+        }
+
+        public static SQL buildUpdate(String tablename, Object table, BiFunction<String, Object, ImmutableRow<Boolean, String, String>> fun, String[] pks) {
+            SQL sql = new SQL().update(tablename);
+            BiConsumer<String, Object> con = (name, property) -> {
+                for (String pk : pks) {
+                    if (name.equals(pk))
+                        return;
+                }
+                if (fun != null) {
+                    ImmutableRow<Boolean, String, String> apply = fun.apply(name, property);
+                    if (apply != null)
+                        sql.set(apply.getLeft(), name, apply.getCenter(), apply.getRight(), property);
+                    else
+                        sql.set(name, property);
+                } else {
+                    sql.set(name, property);
+                }
+            };
+            if (table instanceof Map tableMap) {
+                for (Iterator<Map.Entry<String, Object>> iterator = tableMap.entrySet().iterator(); iterator.hasNext(); ) {
+                    Map.Entry<String, Object> next = iterator.next();
+                    con.accept(next.getKey(), next.getValue());
+                }
+                for (String pk : pks) {
+                    Object property = tableMap.get(pk);
+                    if (property == null)
+                        throw new IllegalArgumentException("primary [where] parameter is null.");
+                    sql.where(IWhere.BIND_AND, pk, IWhere.COND_QIS, property);
+                }
+            } else {
+                Field[] declaredFields = table.getClass().getDeclaredFields();
+                for (Field declaredField : declaredFields) {
+                    String name = declaredField.getName();
+                    Object property = BeanUtil.getProperty(table, name);
+                    con.accept(name, property);
+                }
+                for (String pk : pks) {
+                    Object property = BeanUtil.getProperty(table, pk);
+                    if (property == null)
+                        throw new IllegalArgumentException("primary [where] parameter is null.");
+                    sql.where(IWhere.BIND_AND, pk, IWhere.COND_QIS, property);
+                }
+            }
+            return sql;
+        }
     }
 }

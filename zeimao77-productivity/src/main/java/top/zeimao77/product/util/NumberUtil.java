@@ -100,4 +100,20 @@ public class NumberUtil {
         return abs.compareTo(diff) <= 0;
     }
 
+
+    public static final BigDecimal ESP6 = new BigDecimal("1E-6");
+    public static final BigDecimal ESP7 = new BigDecimal("1E-7");
+    public static final BigDecimal ESP9 = new BigDecimal("1E-9");
+    public static final BigDecimal ESP12 = new BigDecimal("1E-12");
+    public static int compareWithTolerance(BigDecimal a, BigDecimal b,BigDecimal esp) {
+        if (a == null && b == null) return 0;
+        if (a == null) return -1;
+        if (b == null) return 1;
+        BigDecimal diff = a.subtract(b).abs();
+        if(diff.compareTo(esp) <=0)
+            return 0;
+        return a.compareTo(b);
+    }
+
+
 }

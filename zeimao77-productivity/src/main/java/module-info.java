@@ -28,8 +28,8 @@ module zeimao77.productivity {
     exports top.zeimao77.product.log4j2 to org.apache.logging.log4j.core;
 
     requires org.slf4j;
-    requires com.fasterxml.jackson.core;
-    requires com.fasterxml.jackson.databind;
+    requires tools.jackson.core;
+    requires tools.jackson.databind;
     requires static org.apache.logging.log4j;
     requires static org.apache.logging.log4j.core;
     requires static redis.clients.jedis;
@@ -42,8 +42,5 @@ module zeimao77.productivity {
     requires static jdk.unsupported;
     requires static java.net.http;
     requires static org.apache.commons.beanutils;
-    requires static com.fasterxml.jackson.datatype.jsr310;
-
-
 
 }

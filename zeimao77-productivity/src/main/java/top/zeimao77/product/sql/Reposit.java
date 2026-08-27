@@ -1,11 +1,5 @@
 package top.zeimao77.product.sql;
-import top.zeimao77.product.json.Ijson;
 import top.zeimao77.product.model.ImmutableRow;
-import top.zeimao77.product.util.BeanUtil;
-
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -24,93 +18,12 @@ public interface Reposit {
      * @return 修改的行数
      */
     default int insertTable(String tablename, Object table, BiFunction<String,Object, ImmutableRow<Boolean,String,String>> fun) {
-        SQL sql = new SQL().insert(tablename);
-        BiConsumer<String,Object> con = (name,property) -> {
-            if(fun != null) {
-                ImmutableRow<Boolean, String, String> apply = fun.apply(name, property);
-                if(apply != null)
-                    sql.addValues(apply.getLeft(),name,apply.getCenter(),apply.getRight(),property);
-                else
-                    sql.addValues(name,property);
-            } else {
-                sql.addValues(name,property);
-            }
-        };
-        if(table instanceof Map) {
-            Map<String, Object> tableMap = (Map<String, Object>) table;
-            for(Iterator<Map.Entry<String, Object>> iterator = tableMap.entrySet().iterator();iterator.hasNext();) {
-                Map.Entry<String, Object> next = iterator.next();
-                con.accept(next.getKey(),next.getValue());
-            }
-        } else if(table instanceof Ijson t) {
-            t.forEach((s, jsonNode) -> {
-                switch (jsonNode.getNodeType()) {
-                    case STRING -> con.accept(s,jsonNode.asText());
-                    case NUMBER -> {
-                        if (jsonNode.asText().indexOf('.') == -1) {
-                            con.accept(s,jsonNode.asLong());
-                        } else {
-                            con.accept(s,jsonNode.asDouble());
-                        }
-                    }
-                    case BOOLEAN -> con.accept(s,jsonNode.asBoolean());
-                    case NULL -> con.accept(s,null);
-                }
-            });
-        } else {
-            Field[] declaredFields = table.getClass().getDeclaredFields();
-            for (Field declaredField : declaredFields) {
-                String name = declaredField.getName();
-                Object property = BeanUtil.getProperty(table, name);
-                con.accept(name,property);
-            }
-        }
-        sql.endValues();
+        SQL sql = SQL.SQLBuilder.buildInsert(tablename,table,fun);
         return updateByResolver(sql);
     }
 
     default int updateTable(String tablename, Object table, BiFunction<String,Object, ImmutableRow<Boolean,String,String>> fun,String[] pks) {
-        SQL sql = new SQL().update(tablename);
-        BiConsumer<String,Object> con = (name,property) -> {
-            for (String pk : pks) {
-                if(name.equals(pk))
-                    return;
-            }
-            if(fun != null) {
-                ImmutableRow<Boolean, String, String> apply = fun.apply(name, property);
-                if(apply != null)
-                    sql.set(apply.getLeft(),name,apply.getCenter(),apply.getRight(),property);
-                else
-                    sql.set(name,property);
-            } else {
-                sql.set(name,property);
-            }
-        };
-        if(table instanceof Map tableMap) {
-            for(Iterator<Map.Entry<String, Object>> iterator = tableMap.entrySet().iterator();iterator.hasNext();) {
-                Map.Entry<String, Object> next = iterator.next();
-                con.accept(next.getKey(),next.getValue());
-            }
-            for (String pk : pks) {
-                Object property = tableMap.get(pk);
-                if (property == null)
-                    throw new IllegalArgumentException("primary [where] parameter is null.");
-                sql.where(IWhere.BIND_AND,pk,IWhere.COND_QIS,property);
-            }
-        } else {
-            Field[] declaredFields = table.getClass().getDeclaredFields();
-            for (Field declaredField : declaredFields) {
-                String name = declaredField.getName();
-                Object property = BeanUtil.getProperty(table, name);
-                con.accept(name,property);
-            }
-            for (String pk : pks) {
-                Object property = BeanUtil.getProperty(table, pk);
-                if (property == null)
-                    throw new IllegalArgumentException("primary [where] parameter is null.");
-                sql.where(IWhere.BIND_AND,pk,IWhere.COND_QIS,property);
-            }
-        }
+        SQL sql = SQL.SQLBuilder.buildUpdate(tablename,table,fun,pks);
         return updateByResolver(sql);
     }
 
@@ -120,7 +33,7 @@ public interface Reposit {
      * @return 查询结果列表
      * @param <T> 返回类型约束
      */
-    <T> ArrayList<T> selectByResolver(StatementParamResolver sql, Class<T> clazz);
+    <T> List<T> selectByResolver(StatementParamResolver sql, Class<T> clazz);
 
     void selectByResolver(StatementParamResolver sql, ResultSetResolver resolver);
 
@@ -159,9 +72,9 @@ public interface Reposit {
      * @param <T> 返回泛型
      * @return 查询结果列表,如果没有数据,它不应该返回null,而应该是new ArrayList()
      */
-    <T> ArrayList<T> selectListObj(String sqlt,Object param, Class<T> clazz);
+    <T> List<T> selectListObj(String sqlt,Object param, Class<T> clazz);
 
-    <T> ArrayList<T> selectListObj(String sql,Class<T> clazz);
+    <T> List<T> selectListObj(String sql,Class<T> clazz);
 
     /**
      * 查询一个MAP,示例：
@@ -172,11 +85,11 @@ public interface Reposit {
      * @param param 参数
      * @return 查询结果
      */
-    ArrayList<Map<String,Object>> selectListMap(String sqlt, Object param);
+    List<Map<String,Object>> selectListMap(String sqlt, Object param);
 
-    ArrayList<String> selectListString(String sqlt, Object param);
+    List<String> selectListString(String sqlt, Object param);
     default String selectString(String sqlt, Object param) {
-        ArrayList<String> strings = selectListString(sqlt, param);
+        List<String> strings = selectListString(sqlt, param);
         return strings.isEmpty() ? null : strings.get(0);
     }
 

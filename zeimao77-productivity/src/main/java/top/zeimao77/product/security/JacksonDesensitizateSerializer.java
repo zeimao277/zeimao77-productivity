@@ -1,26 +1,30 @@
 package top.zeimao77.product.security;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.BeanProperty;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.ser.ContextualSerializer;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.BeanProperty;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.ser.std.StdScalarSerializer;
 
-import java.io.IOException;
 
-public class JacksonDesensitizateSerializer extends JsonSerializer<String> implements ContextualSerializer {
+public class JacksonDesensitizateSerializer extends StdScalarSerializer<String> {
 
     private JacksonDesensitization jacksonDesensitization;
 
-    @Override
-    public JsonSerializer<?> createContextual(SerializerProvider prov, BeanProperty property) throws JsonMappingException {
-        this.jacksonDesensitization = property.getAnnotation(JacksonDesensitization.class);
-        return this.jacksonDesensitization != null ? this : prov.findNullKeySerializer(property.getType(),property);
+    protected JacksonDesensitizateSerializer() {
+        super(String.class);
     }
 
     @Override
-    public void serialize(String value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+    public ValueSerializer<?> createContextual(SerializationContext ctxt, BeanProperty property) {
+        this.jacksonDesensitization = property.getAnnotation(JacksonDesensitization.class);
+        return this.jacksonDesensitization != null ? this : ctxt.findNullKeySerializer(property.getType(),property);
+    }
+
+
+    @Override
+    public void serialize(String value, JsonGenerator gen, SerializationContext ctxt) throws JacksonException {
         int type = jacksonDesensitization.type();
         switch (type) {
             case JacksonDesensitization.MOBILEPHONE -> gen.writeString(DesensitizationUtil.mobilephone(value));
@@ -31,6 +35,4 @@ public class JacksonDesensitizateSerializer extends JsonSerializer<String> imple
             default -> gen.writeString(value);
         }
     }
-
-
 }

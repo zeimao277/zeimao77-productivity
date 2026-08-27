@@ -8,11 +8,11 @@ public interface ExceptionCodeDefinition {
 
     Integer RETRYABLE = 0x40000000;  // 定义一个错误是可以再次尝试操作;
     Integer CONVERTIBLE = 0x20000000;  // 该错误由于捕获一个异常之后转化而来的异常;
-    Integer RETAION1 = 0x10000000;  // 保留标志1
-    Integer RETAION2 = 0x08000000;  // 保留标志2
-    Integer RETAION3 = 0x04000000;  // 保留标志3
-    Integer RETAION4 = 0x02000000;  // 保留标志4
-    Integer RETAION5 = 0x01000000;  // 保留标志5
+    Integer NONRETRYABLE = 0x10000000;  // 定义一个错误是不可以再次尝试的;
+    Integer RETAION1 = 0x08000000;  // 保留标志2
+    Integer RETAION2 = 0x04000000;  // 保留标志3
+    Integer RETAION3 = 0x02000000;  // 保留标志4
+    Integer RETAION4 = 0x01000000;  // 保留标志5
 
     Integer APPERR = 0x00A000;   // APP错误(40960);
     Integer UNKNOWN = 0x001000;   // 未知的异常(4096);

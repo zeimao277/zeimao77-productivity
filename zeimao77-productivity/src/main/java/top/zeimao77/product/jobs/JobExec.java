@@ -1,8 +1,6 @@
 package top.zeimao77.product.jobs;
-import top.zeimao77.product.util.LongBitMap;
 
-import static top.zeimao77.product.exception.ExceptionCodeDefinition.APPERR;
-import static top.zeimao77.product.exception.ExceptionCodeDefinition.RETRYABLE;
+import static top.zeimao77.product.exception.ExceptionCodeDefinition.*;
 
 public interface JobExec {
 
@@ -28,8 +26,10 @@ public interface JobExec {
             return this.resultCode == SUCCESSED;
         }
 
-        public boolean retrieable(){
-            return !LongBitMap.matches(this.resultCode,RETRYABLE);
+        public int retrieable() {
+            if ((this.resultCode & RETRYABLE) == RETRYABLE) return 1;
+            if ((this.resultCode & NONRETRYABLE) == NONRETRYABLE) return -1;
+            return 0;
         }
 
         /**

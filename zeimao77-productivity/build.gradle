@@ -5,7 +5,7 @@ plugins {
 }
 
 group 'top.zeimao77'
-version '2.2.3'
+version '2.2.5'
 description '效率包'
 
 repositories {
@@ -92,8 +92,8 @@ dependencies {
     testImplementation group: 'com.guicedee.services', name: 'commons-beanutils', version: '1.2.2.1'
 
     implementation 'org.slf4j:slf4j-api:2.0.12'
-    implementation 'com.fasterxml.jackson.core:jackson-core:2.17.0'
-    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.0'
+    implementation 'tools.jackson.core:jackson-core:3.1.4'
+    implementation 'tools.jackson.core:jackson-databind:3.1.4'
     annotationProcessor 'org.apache.logging.log4j:log4j-core:2.23.1'
 
 }
@@ -101,7 +101,7 @@ dependencies {
 jar {
     manifest {
         attributes("Created-By":"Gradle("+this.gradle.gradleVersion+")")
-        attributes("Build-Jdk-Spec": this.targetCompatibility)
+        attributes("Build-Jdk-Spec": "17")
     }
 }
 

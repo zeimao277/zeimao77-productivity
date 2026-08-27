@@ -1,68 +1,65 @@
 package top.zeimao77.product.util;
 
-import com.fasterxml.jackson.core.*;
-import com.fasterxml.jackson.databind.*;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.*;
+import tools.jackson.databind.ext.javatime.deser.LocalDateDeserializer;
+import tools.jackson.databind.ext.javatime.deser.LocalTimeDeserializer;
+import tools.jackson.databind.ext.javatime.ser.LocalDateSerializer;
+import tools.jackson.databind.ext.javatime.ser.LocalDateTimeSerializer;
+import tools.jackson.databind.ext.javatime.ser.LocalTimeSerializer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 
 public class JsonBeanUtil {
 
     private static Logger logger = LoggerFactory.getLogger(JsonBeanUtil.class);
     public static final JsonBeanUtil DEFAULT = new JsonBeanUtil();
 
-    public ObjectMapper objectMapper;
+    public JsonMapper jsonMapper;
 
-    public JsonBeanUtil(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public JsonBeanUtil(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
     }
 
     private JsonBeanUtil(){
-        objectMapper = new ObjectMapper();
-        JavaTimeModule javaTimeModule = new JavaTimeModule();
-        javaTimeModule.addSerializer(LocalDateTime.class,new LocalDateTimeSerializer(LocalDateTimeUtil.STANDARDDATETIMEFORMATTER));
-        javaTimeModule.addDeserializer(LocalDateTime.class,new JsonDeserializer<LocalDateTime>() {
-
+        SimpleModule simpleModule = new SimpleModule();
+        simpleModule.addSerializer(LocalDateTime.class,new LocalDateTimeSerializer(LocalDateTimeUtil.STANDARDDATETIMEFORMATTER));
+        simpleModule.addDeserializer(LocalDateTime.class,new ValueDeserializer<LocalDateTime>() {
             @Override
-            public LocalDateTime deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException, JacksonException {
-                String text = jsonParser.getText();
+            public LocalDateTime deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
+                String text = p.getText();
                 return LocalDateTimeUtil.smartParse(text);
             }
         });
-        javaTimeModule.addSerializer(LocalDate.class,new LocalDateSerializer(LocalDateTimeUtil.STANDARDDATEFORMATTER));
-        javaTimeModule.addDeserializer(LocalDate.class,new LocalDateDeserializer(LocalDateTimeUtil.STANDARDDATEFORMATTER));
-        javaTimeModule.addSerializer(LocalTime.class,new LocalTimeSerializer(LocalDateTimeUtil.STANDARDTIMEFORMATTER));
-        javaTimeModule.addDeserializer(LocalTime.class,new LocalTimeDeserializer(LocalDateTimeUtil.STANDARDTIMEFORMATTER));
-        javaTimeModule.addSerializer(StringOptional.class,new JsonSerializer<StringOptional>() {
+        simpleModule.addSerializer(LocalDate.class,new LocalDateSerializer(LocalDateTimeUtil.STANDARDDATEFORMATTER));
+        simpleModule.addDeserializer(LocalDate.class,new LocalDateDeserializer(LocalDateTimeUtil.STANDARDDATEFORMATTER));
+        simpleModule.addSerializer(LocalTime.class,new LocalTimeSerializer(LocalDateTimeUtil.STANDARDTIMEFORMATTER));
+        simpleModule.addDeserializer(LocalTime.class,new LocalTimeDeserializer(LocalDateTimeUtil.STANDARDTIMEFORMATTER));
+        simpleModule.addSerializer(StringOptional.class,new ValueSerializer<StringOptional>() {
             @Override
-            public void serialize(StringOptional value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+            public void serialize(StringOptional value, JsonGenerator gen, SerializationContext ctxt) throws JacksonException {
                 gen.writeString(value.isBlank() ? null : value.get());
             }
         });
-        javaTimeModule.addDeserializer(StringOptional.class,new JsonDeserializer<StringOptional>() {
+        simpleModule.addDeserializer(StringOptional.class,new ValueDeserializer<StringOptional>() {
             @Override
-            public StringOptional deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+            public StringOptional deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
                 if (p.hasToken(JsonToken.VALUE_STRING)) {
                     return new StringOptional(p.getText());
                 }
                 return StringOptional.empty();
             }
         });
-        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        objectMapper.registerModule(javaTimeModule);
+        jsonMapper = JsonMapper.builder().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,false).addModule(simpleModule).build();
     }
 
     /**
@@ -73,8 +70,8 @@ public class JsonBeanUtil {
     public String toJsonString(Object obj) {
         String s = null;
         try {
-            s = objectMapper.writeValueAsString(obj);
-        } catch (JsonProcessingException e) {
+            s = jsonMapper.writeValueAsString(obj);
+        } catch (JacksonException e) {
             logger.error("BEAN转换JSON出错:{}",e);
         }
         return s;
@@ -90,8 +87,8 @@ public class JsonBeanUtil {
     public <T> T toBean(String str,Class<T> clazz) {
         T t = null;
         try {
-            t = objectMapper.readValue(str,clazz);
-        } catch (JsonProcessingException e) {
+            t = jsonMapper.readValue(str,clazz);
+        } catch (JacksonException e) {
             logger.error("JSON转换BEAN出错:{}",e);
         }
         return t;
@@ -100,16 +97,16 @@ public class JsonBeanUtil {
     public String read(String json,String path) {
         String result = null;
         try {
-            JsonNode jsonNode = objectMapper.readTree(json);
+            JsonNode jsonNode = jsonMapper.readTree(json);
             result = jsonNode.findPath(path).asText();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             logger.error("JSON读取出错:{}",e);
         }
         return result;
     }
 
-    public ObjectMapper getObjectMapper() {
-        return objectMapper;
+    public JsonMapper getObjectMapper() {
+        return jsonMapper;
     }
 
 

@@ -94,6 +94,9 @@ public interface FiledTypeResover<T> extends Orderd {
             if(obj instanceof Long o) {
                 return o.intValue();
             }
+            if(obj instanceof Boolean o) {
+                return o ? 1 : 0;
+            }
             return Integer.valueOf(obj.toString());
         }
 
@@ -110,6 +113,8 @@ public interface FiledTypeResover<T> extends Orderd {
                 return null;
             if(obj instanceof Number o)
                 return o.doubleValue();
+            if(obj instanceof Boolean o)
+                return o ? 1D : 0D;
             return Double.valueOf(obj.toString());
         }
 
@@ -127,6 +132,8 @@ public interface FiledTypeResover<T> extends Orderd {
                 return o;
             if(obj instanceof Number o)
                 return BigDecimal.valueOf(o.doubleValue());
+            if(obj instanceof Boolean o)
+                return o ? BigDecimal.ONE : BigDecimal.ZERO;
             return new BigDecimal(obj.toString());
         }
 

@@ -1,7 +1,6 @@
 package top.zeimao77.product.sql;
 
 import java.lang.reflect.ParameterizedType;
-import java.util.ArrayList;
 import java.util.List;
 
 public abstract class AbstractRepository<T,W> implements Repository<T,W> {
@@ -137,7 +136,7 @@ public abstract class AbstractRepository<T,W> implements Repository<T,W> {
     public T get(W id) {
         SQL mysql = new SQL(dbType);
         get(mysql,id);
-        ArrayList<T> ts = repositoryImpl.selectByResolver(mysql,getTClass());
+        List<T> ts = repositoryImpl.selectByResolver(mysql,getTClass());
         return ts.isEmpty() ? null : ts.get(0);
     }
 

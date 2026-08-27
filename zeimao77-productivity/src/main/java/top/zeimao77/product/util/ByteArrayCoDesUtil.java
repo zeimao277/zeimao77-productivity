@@ -25,7 +25,7 @@ public class ByteArrayCoDesUtil {
      * @return 十六进制字符串
      */
     public static String hexEncode(byte[] bs) {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder(bs.length << 1);
         for (int i = 0; i < bs.length; i++) {
             String hex = hexEncode(bs[i]);
             sb.append(hex.toUpperCase());
@@ -34,7 +34,7 @@ public class ByteArrayCoDesUtil {
     }
 
     public static String toCode(byte[] bs,int format) {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder(bs.length << 3);
         sb.append("{");
         for (int i = 0; i < bs.length; i++) {
             if(format == 16) {

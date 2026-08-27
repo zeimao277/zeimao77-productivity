@@ -230,7 +230,7 @@ public abstract class AbstractSimpleRepository<T,W> extends AbstractRepository<T
             for (SelectCond.SelectCondNode selectCondNode : searchCondNodeList) {
                 sql.where(selectCondNode.getBind(),codeNameToDbName(selectCondNode.getFieldName()),selectCondNode.getCondition(),selectCondNode.getContent());
             }
-            ArrayList<ResultStr> resultStrs = repositoryImpl.selectByResolver(sql, ResultStr.class);
+            List<ResultStr> resultStrs = repositoryImpl.selectByResolver(sql, ResultStr.class);
             String result = resultStrs.isEmpty() ? null : resultStrs.get(0).getResult();
             Long total = AssertUtil.isEmpty(result) ? -1L : Long.valueOf(result);
             selectCond.setTotal(total);
