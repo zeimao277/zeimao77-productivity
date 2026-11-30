@@ -345,6 +345,11 @@ public class SQL implements StatementParamResolver, IWhere {
         return this;
     }
 
+    public SQL limit(int limit) {
+        sqlBuilder.append(String.format(" LIMIT %d",limit));
+        return this;
+    }
+
     public SQL limit(int limit, int offset) {
         sqlBuilder.append(String.format(" LIMIT %d OFFSET %d", limit, offset));
         return this;

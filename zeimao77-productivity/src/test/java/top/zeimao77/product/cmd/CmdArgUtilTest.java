@@ -2,16 +2,23 @@ package top.zeimao77.product.cmd;
 
 import org.junit.jupiter.api.Test;
 import top.zeimao77.product.main.BaseMain;
+import top.zeimao77.product.util.LocalDateTimeUtil;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 class CmdArgUtilTest extends BaseMain {
 
 
     @Test
     void findOpt() {
-        String[] argv = {"-a","--optarg","66"};
-        String opt = CmdArgUtil.findOpt(argv, null, "optarg", true);
-        logger.info("{}",opt);
-        opt = CmdArgUtil.findOpt(argv, "a", null, false);
-        logger.info("{}",opt);
+        long timestamp = LocalDateTimeUtil.toTimestamp(LocalDateTime.now(), ChronoUnit.SECONDS, null);
+        System.out.println(timestamp);
+        timestamp = LocalDateTimeUtil.toTimestamp(LocalDateTime.now(), ChronoUnit.MILLIS, null);
+        System.out.println(timestamp);
+        timestamp = LocalDateTimeUtil.toTimestamp(LocalDateTime.now(), ChronoUnit.MICROS, null);
+        System.out.println(timestamp);
+        timestamp = LocalDateTimeUtil.toTimestamp(LocalDateTime.now(), ChronoUnit.NANOS, null);
+        System.out.println(timestamp);
     }
 }

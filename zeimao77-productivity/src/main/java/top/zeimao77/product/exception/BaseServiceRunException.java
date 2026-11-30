@@ -7,6 +7,16 @@ public class BaseServiceRunException extends RuntimeException implements Excepti
 
     private Integer code;
 
+    public static BaseServiceRunException buildByNullPointer(Integer code,NullPointerException e) {
+        StackTraceElement[] stackTrace = e.getStackTrace();
+        String errMsg = stackTrace.length > 0 && stackTrace[0] != null
+                ? "空指针,位置:" + stackTrace[0].getFileName() + stackTrace[0].getLineNumber()
+                : "空指针,无位置信息";
+        if(e.getMessage() != null)
+            errMsg = errMsg + "," + e.getMessage();
+        return new BaseServiceRunException(code,errMsg,e);
+    }
+
     public BaseServiceRunException(Integer code, String message, Throwable cause) {
         super(message, cause);
         this.code = code | CONVERTIBLE;

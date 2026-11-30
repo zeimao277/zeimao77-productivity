@@ -6,6 +6,8 @@ import top.zeimao77.product.exception.BaseServiceRunException;
 
 import java.util.Map;
 
+import static top.zeimao77.product.exception.ExceptionCodeDefinition.APPERR;
+
 public abstract class JobExecHandler<T extends IJob> implements JobExec{
 
     private static Logger logger = LoggerFactory.getLogger(JobExecHandler.class);
@@ -49,17 +51,22 @@ public abstract class JobExecHandler<T extends IJob> implements JobExec{
                 else
                     failed(job,param,result);
             }
+        } catch (NullPointerException e) {
+            logger.error("空指针异常:{}",e);
+            BaseServiceRunException baseServiceRunException = BaseServiceRunException.buildByNullPointer(APPERR,e);
+            Result fail = Result.fail(baseServiceRunException.getCode(), baseServiceRunException.getMessage(), e);
+            failed(job,param,fail);
         } catch (BaseServiceRunException e) {
             logger.error(String.format("[%s]%s:{}",e.getCode(),e.getMessage()),e);
             Result fail = Result.fail(e.getCode(), e.getMessage(), e);
             failed(job,param,fail);
         } catch (RuntimeException e) {
             logger.error("JOB处理运行时错误:{}",e);
-            Result fail = Result.fail(FAILED, "业务处理错误", e);
+            Result fail = Result.fail(FAILED, "业务处理错误:"+e.getMessage(), e);
             failed(job,param,fail);
         } catch (Throwable e) {
             logger.error("JOb处理受检查的错误:{}",e);
-            Result fail = Result.fail(FAILED, "未知的错误", e);
+            Result fail = Result.fail(FAILED, "未知的错误:"+e.getMessage(), e);
             failed(job,param,fail);
         }
     }

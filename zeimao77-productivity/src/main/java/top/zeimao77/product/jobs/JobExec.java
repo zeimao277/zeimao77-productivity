@@ -6,24 +6,24 @@ public interface JobExec {
 
     int SUCCESSED = 1,FAILED = APPERR;
 
-    class Result {
+    class Result<T> {
 
         public static final Result SUCCESS = new Result(SUCCESSED,"OK",null);
-        public static final Result fail(Integer code,String msg,Object data) {
+        public static final <T> Result<T> fail(Integer code,String msg,T data) {
             Result result = new Result(code,msg,data);
             return result;
         }
 
-        public static final Result success(Object data) {
+        public static final <T> Result<T> success(T data) {
             return new Result(SUCCESSED,"OK",data);
         }
 
         private Integer resultCode;
         private String resultMsg;
-        private Object data;
+        private T data;
 
         public boolean success() {
-            return this.resultCode == SUCCESSED;
+            return this.resultCode.equals(SUCCESSED);
         }
 
         public int retrieable() {
@@ -37,9 +37,10 @@ public interface JobExec {
          * @param resultMsg 响应消息
          * @param data 携带一个数据
          */
-        public Result(Integer resultCode, String resultMsg,Object data) {
+        public Result(Integer resultCode, String resultMsg,T data) {
             this.resultCode = resultCode;
             this.resultMsg = resultMsg;
+            this.data = data;
         }
 
         public Integer getResultCode() {
@@ -58,11 +59,11 @@ public interface JobExec {
             this.resultMsg = resultMsg;
         }
 
-        public Object getData() {
+        public T getData() {
             return data;
         }
 
-        public void setData(Object data) {
+        public void setData(T data) {
             this.data = data;
         }
     }

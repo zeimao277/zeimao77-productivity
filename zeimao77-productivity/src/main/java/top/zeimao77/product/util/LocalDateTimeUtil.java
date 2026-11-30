@@ -2,6 +2,7 @@ package top.zeimao77.product.util;
 
 import top.zeimao77.product.exception.BaseServiceRunException;
 import top.zeimao77.product.exception.ExceptionCodeDefinition;
+import top.zeimao77.product.model.ImmutablePair;
 
 import java.time.*;
 import java.time.format.DateTimeFormatter;
@@ -98,5 +99,36 @@ public class LocalDateTimeUtil {
     public static LocalDate tomorrow() {
         return LocalDate.now().plusDays(1);
     }
+
+    public static long toTimestamp(LocalDateTime localDateTime, ChronoUnit unit, ZoneId zoneId) {
+        if (localDateTime == null || unit == null)
+            throw new IllegalArgumentException("参数不能为null");
+        if(zoneId == null)
+            zoneId = ZoneId.systemDefault();
+        Instant instant = localDateTime.atZone(zoneId).toInstant();
+        return unit.between(Instant.EPOCH, instant);
+    }
+
+    public static ImmutablePair<LocalDateTime,LocalDateTime> rangeByMinutes(int before,int length) {
+        LocalDateTime now = LocalDateTime.now().withSecond(0).withNano(0);
+        LocalDateTime s = now.withSecond(0).plusMinutes(-1 * before);
+        LocalDateTime e = s.plusMinutes(-1 * length);
+        return new ImmutablePair<>(s,e);
+    }
+
+    public static ImmutablePair<LocalDateTime,LocalDateTime> rangeByHours(int before,int length) {
+        LocalDateTime now = LocalDateTime.now().withSecond(0).withMinute(0).withNano(0);
+        LocalDateTime s = now.withSecond(0).withMinute(0).plusHours(-1 * before);
+        LocalDateTime e = s.plusHours(-1 * length);
+        return new ImmutablePair<>(s,e);
+    }
+
+    public static ImmutablePair<LocalDate,LocalDate> rangeByDays(int before, int length) {
+        LocalDate now = LocalDate.now();
+        LocalDate s = now.plusDays(-1 * before);
+        LocalDate e = s.plusDays(-1 * length);
+        return new ImmutablePair<>(s,e);
+    }
+
 
 }

@@ -1,5 +1,8 @@
 package top.zeimao77.product.converter;
 
+import top.zeimao77.product.util.StringOptional;
+
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -11,8 +14,6 @@ public interface IConverter<K> {
 
     int REFRESHFLAG = 0x01;  // 刷新标志
     int REFRESHFLAG_SUCCESS = 0x02;  // 刷新成功标志
-
-
 
     /**
      * 默认的INT类型转换
@@ -41,11 +42,11 @@ public interface IConverter<K> {
      * @param <T> 返回类型
      * @return 结果
      */
-    default <T> T getName(K key, Function<Object,T> fun){
+    default <T> Optional<T> getName(K key, Function<Object,T> fun){
         Object o = get(key);
         if(o == null)
-            return null;
-        return fun.apply(o);
+            return Optional.empty();
+        return Optional.ofNullable(fun.apply(o));
     }
 
     /**
@@ -53,7 +54,13 @@ public interface IConverter<K> {
      * @return 以字符串方式返回结果
      */
     default String getName(K key){
-        return getName(key,Object::toString);
+        Optional<String> name = getName(key, Object::toString);
+        return name.orElse(null);
+    }
+
+    default StringOptional getOptionalName(K key) {
+        Optional<String> name = getName(key, Object::toString);
+        return name.isPresent() ? new StringOptional(name.get()) : StringOptional.empty();
     }
 
     /**
@@ -62,7 +69,7 @@ public interface IConverter<K> {
      * @return 默认值
      */
     default Object defaultName(K key){
-        return "";
+        return null;
     }
 
 
